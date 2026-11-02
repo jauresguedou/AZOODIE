@@ -3,6 +3,15 @@ const path = require("path");
 
 const navigationTemplate = path.join(__dirname, "..", "views", "partials", "nav.ejs");
 
+function getAnchorText(html, href) {
+    const escapedHref = href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const anchor = html.match(
+        new RegExp(`<a\\b[^>]*href="${escapedHref}"[^>]*>([\\s\\S]*?)<\\/a>`)
+    );
+
+    return anchor ? anchor[1].replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() : null;
+}
+
 describe("professional notifications navigation", () => {
     async function renderNavigation(unreadCount) {
         return ejs.renderFile(navigationTemplate, {
@@ -36,8 +45,8 @@ describe("professional notifications navigation", () => {
     test("links professional profile navigation to the professional profile", async () => {
         const html = await renderNavigation(0);
 
-        expect(html).toContain('href="/professionals/12">Mon profil</a>');
-        expect(html).not.toContain('href="/profile">Mon profil</a>');
+        expect(getAnchorText(html, "/professionals/12")).toContain("Mon profil");
+        expect(getAnchorText(html, "/profile")).toBeNull();
     });
 
     test("links professionals without a profile to professional profile creation", async () => {
@@ -50,8 +59,8 @@ describe("professional notifications navigation", () => {
             unreadCount: 0,
         });
 
-        expect(html).toContain('href="/professionals/add">Mon profil</a>');
-        expect(html).not.toContain('href="/profile">Mon profil</a>');
+        expect(getAnchorText(html, "/professionals/add")).toContain("Mon profil");
+        expect(getAnchorText(html, "/profile")).toBeNull();
     });
 
     test("keeps client profiles linked to the client profile page", async () => {
@@ -64,15 +73,15 @@ describe("professional notifications navigation", () => {
             unreadCount: 0,
         });
 
-        expect(html).toContain('href="/profile">Mon profil</a>');
-        expect(html).not.toContain('href="/professionals/add">Mon profil</a>');
+        expect(getAnchorText(html, "/profile")).toContain("Mon profil");
+        expect(getAnchorText(html, "/professionals/add")).toBeNull();
     });
 
     test("removes discovery links from the professional navigation", async () => {
         const html = await renderNavigation(0);
 
-        expect(html).not.toContain(">Rechercher</a>");
-        expect(html).not.toContain(">Professionnels</a>");
+        expect(getAnchorText(html, "/search?lat=6.3703&lng=2.3912")).toBeNull();
+        expect(getAnchorText(html, "/professionals")).toBeNull();
     });
 
     test("keeps discovery links in the client navigation", async () => {
@@ -85,7 +94,7 @@ describe("professional notifications navigation", () => {
             unreadCount: 0,
         });
 
-        expect(html).toContain(">Rechercher</a>");
-        expect(html).toContain(">Professionnels</a>");
+        expect(getAnchorText(html, "/search?lat=6.3703&lng=2.3912")).toContain("Rechercher");
+        expect(getAnchorText(html, "/professionals")).toContain("Professionnels");
     });
 });

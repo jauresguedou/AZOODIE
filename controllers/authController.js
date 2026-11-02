@@ -47,7 +47,10 @@ async function register(req, res) {
 }
 
 function showLoginForm(req,res) {
-    res.render("auth/login", { title: "Connexion — AZÔÔDIÉ", errors: [] });
+    const errors = req.query.account === "suspended"
+        ? [{ msg: "Ce compte est suspendu. Contactez l’assistance pour plus d’informations." }]
+        : [];
+    res.render("auth/login", { title: "Connexion — AZÔÔDIÉ", errors });
 
 }
 
@@ -70,6 +73,13 @@ async function login(req,res) {
         return res.status(400).render("auth/login", {
             title: "Connexion — AZÔÔDIÉ",
             errors: [{msg: "Email ou mot de passe incorrect."}],
+        });
+    }
+
+    if (user.is_suspended) {
+        return res.status(403).render("auth/login", {
+            title: "Connexion — AZÔÔDIÉ",
+            errors: [{ msg: "Ce compte est suspendu. Contactez l’assistance pour plus d’informations." }],
         });
     }
 

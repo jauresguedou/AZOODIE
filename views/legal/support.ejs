@@ -1,0 +1,23 @@
+<article class="legal-page">
+    <header class="legal-page-header">
+        <p class="legal-eyebrow">AZÔÔDIÉ</p>
+        <h1>Assistance</h1>
+        <p>Besoin d’aide concernant votre compte ou l’utilisation du service ?</p>
+    </header>
+
+    <% if (supportEmail) { %>
+        <section class="legal-contact-card">
+            <h2>Contacter l’assistance</h2>
+            <p>Écrivez-nous en décrivant votre demande. N’envoyez jamais votre mot de passe.</p>
+            <a class="legal-contact-link" href="mailto:<%= supportEmail %>"><%= supportEmail %></a>
+        </section>
+    <% } else { %>
+        <aside class="legal-draft-notice" role="status">
+            <strong>Canal d’assistance à configurer</strong>
+            <p>
+                AZÔÔDIÉ ne dispose pas encore d’une adresse d’assistance publiée. Le service ne doit
+                pas être soumis aux boutiques avant la configuration du contact officiel.
+            </p>
+        </aside>
+    <% } %>
+</article>

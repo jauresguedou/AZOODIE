@@ -57,6 +57,8 @@ describe("application routes", () => {
         ["/login", "Connexion — AZÔÔDIÉ", "Se connecter"],
         ["/register", "Inscription — AZÔÔDIÉ", "Créer un compte"],
         ["/search", "Recherche — AZÔÔDIÉ", "Des professionnels près de vous"],
+        ["/privacy", "Confidentialité — AZÔÔDIÉ", "Document de prépublication"],
+        ["/support", "Assistance — AZÔÔDIÉ", "Canal d’assistance à configurer"],
     ])("GET %s renders successfully through the shared layout", async (path, expectedTitle, expectedText) => {
         const response = await request(server, path);
 
@@ -68,8 +70,37 @@ describe("application routes", () => {
         expect(response.body.match(/class="site-footer"/g)).toHaveLength(1);
     });
 
+    test("uses a configured support address without exposing it in the privacy draft state", async () => {
+        const previousSupportEmail = process.env.SUPPORT_EMAIL;
+        process.env.SUPPORT_EMAIL = "support@example.test";
+
+        try {
+            const response = await request(server, "/support");
+
+            expect(response.status).toBe(200);
+            expect(response.body).toContain('href="mailto:support@example.test"');
+            expect(response.body).toContain("support@example.test");
+        } finally {
+            if (previousSupportEmail === undefined) {
+                delete process.env.SUPPORT_EMAIL;
+            } else {
+                process.env.SUPPORT_EMAIL = previousSupportEmail;
+            }
+        }
+    });
+
     test("redirects unauthenticated users from protected routes to login", async () => {
         const response = await request(server, "/favorites");
+
+        expect(response.status).toBe(302);
+        expect(response.location).toBe("/login");
+    });
+
+    test.each([
+        "/profile/account-deletion",
+        "/admin/account-deletion-requests",
+    ])("protects account deletion workflow route %s", async (path) => {
+        const response = await request(server, path);
 
         expect(response.status).toBe(302);
         expect(response.location).toBe("/login");

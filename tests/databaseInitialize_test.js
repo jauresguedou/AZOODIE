@@ -6,7 +6,7 @@ describe("database initialization", () => {
 
         await initializeDatabase(database);
 
-        expect(database.query).toHaveBeenCalledTimes(31);
+        expect(database.query).toHaveBeenCalledTimes(37);
 
         // Supplier logo migration
         expect(database.query.mock.calls[0][0]).toContain("ALTER TABLE suppliers");
@@ -74,6 +74,21 @@ describe("database initialization", () => {
         expect(database.query.mock.calls[29][0]).toContain("REFERENCES supplier_verification_requests(id) ON DELETE CASCADE");
         expect(database.query.mock.calls[29][0]).toContain("public_id TEXT NOT NULL UNIQUE");
         expect(database.query.mock.calls[30][0]).toContain("supplier_verification_documents_request_idx");
+
+        // Account moderation
+        expect(database.query.mock.calls[31][0]).toContain("is_suspended BOOLEAN NOT NULL DEFAULT FALSE");
+        expect(database.query.mock.calls[31][0]).toContain("suspended_by INTEGER REFERENCES users(id)");
+        expect(database.query.mock.calls[32][0]).toContain("CREATE TABLE IF NOT EXISTS admin_account_moderation_log");
+        expect(database.query.mock.calls[32][0]).toContain("'suspend', 'reactivate'");
+        expect(database.query.mock.calls[33][0]).toContain("CREATE TABLE IF NOT EXISTS admin_marketplace_moderation_log");
+        expect(database.query.mock.calls[33][0]).toContain("'pause', 'reactivate'");
+        expect(database.query.mock.calls[34][0]).toContain("admin_marketplace_moderation_offer_idx");
+
+        // Account deletion requests
+        expect(database.query.mock.calls[35][0]).toContain("CREATE TABLE IF NOT EXISTS account_deletion_requests");
+        expect(database.query.mock.calls[35][0]).toContain("ON DELETE SET NULL");
+        expect(database.query.mock.calls[35][0]).toContain("'pending', 'in_review', 'completed', 'declined', 'cancelled'");
+        expect(database.query.mock.calls[36][0]).toContain("account_deletion_requests_one_active_idx");
     });
 
     test("propagates schema initialization errors", async () => {

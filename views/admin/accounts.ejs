@@ -1,0 +1,173 @@
+<%
+    const formatDate = (value) => value
+        ? new Date(value).toLocaleDateString("fr-FR", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        })
+        : "—";
+    const roleLabels = {
+        client: "Client",
+        professional: "Professionnel",
+        supplier: "Fournisseur",
+        admin: "Administrateur",
+    };
+    const paginationQuery = new URLSearchParams({
+        search: filters.search,
+        role: filters.role,
+        status: filters.status,
+    });
+%>
+
+<div class="admin-page admin-accounts-page">
+    <header class="admin-hero admin-accounts-hero">
+        <div class="admin-hero-copy">
+            <p class="admin-eyebrow">AZÔÔDIÉ · Administration</p>
+            <h1>Modération des comptes</h1>
+            <p class="admin-hero-description">
+                Recherchez les comptes et gérez les suspensions. Chaque décision est enregistrée
+                et peut être annulée par une réactivation.
+            </p>
+        </div>
+        <a class="admin-button admin-button-light" href="/admin">Retour au tableau de bord</a>
+    </header>
+
+    <% if (notice) { %>
+        <div class="admin-account-notice <%= noticeType === 'warning' ? 'warning' : '' %>" role="status">
+            <%= notice %>
+        </div>
+    <% } %>
+
+    <section class="admin-panel admin-account-filters" aria-label="Filtres des comptes">
+        <form action="/admin/accounts" method="GET" class="admin-account-filter-form">
+            <label>
+                <span>Rechercher</span>
+                <input type="search" name="search" maxlength="100" value="<%= filters.search %>" placeholder="Nom ou e-mail">
+            </label>
+            <label>
+                <span>Type de compte</span>
+                <select name="role">
+                    <option value="">Tous les types</option>
+                    <% Object.entries(roleLabels).forEach(([value, label]) => { %>
+                        <option value="<%= value %>" <%= filters.role === value ? "selected" : "" %>><%= label %></option>
+                    <% }); %>
+                </select>
+            </label>
+            <label>
+                <span>État</span>
+                <select name="status">
+                    <option value="">Tous les états</option>
+                    <option value="active" <%= filters.status === "active" ? "selected" : "" %>>Actif</option>
+                    <option value="suspended" <%= filters.status === "suspended" ? "selected" : "" %>>Suspendu</option>
+                </select>
+            </label>
+            <div class="admin-account-filter-actions">
+                <button class="admin-button admin-button-primary" type="submit">Filtrer</button>
+                <a class="admin-button admin-button-neutral" href="/admin/accounts">Effacer</a>
+            </div>
+        </form>
+        <p class="admin-account-results">
+            <strong><%= Number(total).toLocaleString("fr-FR") %></strong>
+            compte(s) · page <%= page %> / <%= pageCount %>
+        </p>
+    </section>
+
+    <section class="admin-account-list" aria-label="Comptes utilisateurs">
+        <% if (!accounts.length) { %>
+            <div class="admin-panel admin-account-empty">
+                <h2>Aucun compte trouvé</h2>
+                <p>Modifiez les filtres ou essayez un autre nom ou e-mail.</p>
+            </div>
+        <% } %>
+
+        <% accounts.forEach((account) => { %>
+            <article class="admin-panel admin-account-card">
+                <div class="admin-account-main">
+                    <div class="admin-account-heading">
+                        <div>
+                            <h2><%= account.name %></h2>
+                            <p><%= account.email %></p>
+                        </div>
+                        <div class="admin-account-badges">
+                            <span class="admin-account-role"><%= roleLabels[account.role] || account.role %></span>
+                            <span class="admin-account-state <%= account.is_suspended ? 'suspended' : 'active' %>">
+                                <%= account.is_suspended ? "Suspendu" : "Actif" %>
+                            </span>
+                        </div>
+                    </div>
+
+                    <dl class="admin-account-meta">
+                        <div><dt>Inscription</dt><dd><%= formatDate(account.created_at) %></dd></div>
+                        <div><dt>E-mail</dt><dd><%= account.email_verified ? "Confirmé" : "Non confirmé" %></dd></div>
+                        <% if (account.last_moderation_action) { %>
+                            <div>
+                                <dt>Dernière action</dt>
+                                <dd>
+                                    <%= account.last_moderation_action === "suspend" ? "Suspension" : "Réactivation" %>
+                                    · <%= formatDate(account.last_moderation_at) %>
+                                    <% if (account.moderator_name) { %> · par <%= account.moderator_name %><% } %>
+                                </dd>
+                            </div>
+                        <% } %>
+                    </dl>
+
+                    <% if (account.is_suspended && account.suspension_reason) { %>
+                        <p class="admin-account-reason">
+                            <strong>Motif de suspension :</strong>
+                            <%= account.suspension_reason %>
+                        </p>
+                    <% } %>
+                </div>
+
+                <div class="admin-account-action">
+                    <% if (account.role === "admin") { %>
+                        <p>La modération des comptes administrateurs est désactivée.</p>
+                    <% } else if (account.is_suspended) { %>
+                        <form action="/admin/accounts/<%= account.id %>/moderate" method="POST">
+                            <input type="hidden" name="_csrf" value="<%= adminAccountModerationCsrfToken %>">
+                            <input type="hidden" name="action" value="reactivate">
+                            <button class="admin-button admin-button-primary" type="submit">
+                                Réactiver le compte
+                            </button>
+                        </form>
+                    <% } else { %>
+                        <form action="/admin/accounts/<%= account.id %>/moderate" method="POST" class="admin-suspend-form">
+                            <input type="hidden" name="_csrf" value="<%= adminAccountModerationCsrfToken %>">
+                            <input type="hidden" name="action" value="suspend">
+                            <label for="reason-<%= account.id %>">Motif obligatoire</label>
+                            <textarea
+                                id="reason-<%= account.id %>"
+                                name="reason"
+                                maxlength="1000"
+                                rows="2"
+                                required
+                                placeholder="Indiquez le motif de suspension"
+                            ></textarea>
+                            <button
+                                class="admin-button admin-button-danger"
+                                type="submit"
+                                onclick="return confirm('Suspendre ce compte ? Ses sessions actives seront bloquées dès leur prochaine requête.');"
+                            >
+                                Suspendre
+                            </button>
+                        </form>
+                    <% } %>
+                </div>
+            </article>
+        <% }); %>
+    </section>
+
+    <% if (pageCount > 1) { %>
+        <nav class="admin-pagination" aria-label="Pagination des comptes">
+            <% if (page > 1) { %>
+                <a class="admin-button admin-button-neutral" href="/admin/accounts?<%= paginationQuery.toString() %>&page=<%= page - 1 %>">← Précédent</a>
+            <% } else { %>
+                <span></span>
+            <% } %>
+            <span>Page <%= page %> sur <%= pageCount %></span>
+            <% if (page < pageCount) { %>
+                <a class="admin-button admin-button-neutral" href="/admin/accounts?<%= paginationQuery.toString() %>&page=<%= page + 1 %>">Suivant →</a>
+            <% } %>
+        </nav>
+    <% } %>
+</div>

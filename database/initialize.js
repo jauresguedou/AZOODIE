@@ -302,6 +302,59 @@ async function initializeDatabase(database = pool) {
         ON supplier_verification_documents(request_id, id)
     `);
 
+    await database.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS suspended_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        ADD COLUMN IF NOT EXISTS suspension_reason VARCHAR(1000)
+    `);
+
+    await database.query(`
+        CREATE TABLE IF NOT EXISTS admin_account_moderation_log (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            admin_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            action VARCHAR(20) NOT NULL CHECK (action IN ('suspend', 'reactivate')),
+            reason VARCHAR(1000),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+
+    await database.query(`
+        CREATE TABLE IF NOT EXISTS admin_marketplace_moderation_log (
+            id SERIAL PRIMARY KEY,
+            offer_id INTEGER NOT NULL REFERENCES supplier_offers(id) ON DELETE CASCADE,
+            admin_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            action VARCHAR(20) NOT NULL CHECK (action IN ('pause', 'reactivate')),
+            reason VARCHAR(1000),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+
+    await database.query(`
+        CREATE INDEX IF NOT EXISTS admin_marketplace_moderation_offer_idx
+        ON admin_marketplace_moderation_log(offer_id, created_at DESC)
+    `);
+
+    await database.query(`
+        CREATE TABLE IF NOT EXISTS account_deletion_requests (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'in_review', 'completed', 'declined', 'cancelled')),
+            requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            reviewed_at TIMESTAMPTZ,
+            reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            admin_notes TEXT,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+    await database.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS account_deletion_requests_one_active_idx
+        ON account_deletion_requests(user_id)
+        WHERE user_id IS NOT NULL AND status IN ('pending', 'in_review')
+    `);
 
  }
 

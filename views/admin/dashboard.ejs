@@ -1,69 +1,245 @@
+<%
+    const formatCount = (value) => Number(value || 0).toLocaleString("fr-FR");
+    const formatRating = (value) => Number(value || 0).toLocaleString("fr-FR", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    });
+%>
 
 <div class="admin-page">
     <header class="admin-hero">
-        <div>
+        <div class="admin-hero-copy">
             <p class="admin-eyebrow">AZÔÔDIÉ · Administration</p>
-            <h1>Tableau de bord</h1>
+            <h1>Vue d’ensemble</h1>
             <p class="admin-hero-description">
-                Pilotez votre plateforme, suivez les comptes et gérez
-                les opérations essentielles depuis un espace centralisé.
+                Un aperçu de l’activité, des comptes et des opérations clés de la plateforme.
+                Les indicateurs sont actualisés à chaque ouverture de cette page.
             </p>
         </div>
-
-        <div class="admin-hero-mark" aria-hidden="true">A</div>
+        <div class="admin-hero-actions">
+            <a class="admin-button admin-button-light" href="/admin/supplier-verifications">
+                Examiner les vérifications
+                <% if (Number(summary.pending_supplier_verifications) > 0) { %>
+                    <span class="admin-button-count"><%= formatCount(summary.pending_supplier_verifications) %></span>
+                <% } %>
+            </a>
+            <a class="admin-button admin-button-outline" href="/admin/coverage">Voir la couverture</a>
+        </div>
     </header>
 
-    <section class="admin-section" aria-labelledby="admin-overview-title">
+    <section class="admin-section" aria-labelledby="admin-highlights-title">
         <div class="admin-section-heading">
             <div>
-                <h2 id="admin-overview-title">Vue d'ensemble</h2>
-                <p>Les principaux indicateurs de votre plateforme.</p>
+                <p class="admin-section-kicker">En un coup d’œil</p>
+                <h2 id="admin-highlights-title">Indicateurs clés</h2>
             </div>
+            <p class="admin-section-note">Données de la plateforme, tous statuts confondus sauf mention contraire.</p>
         </div>
 
         <div class="admin-kpi-grid">
             <article class="admin-kpi">
                 <div class="admin-kpi-top">
-                    <p class="admin-kpi-label">Clients</p>
-                    <span class="admin-kpi-icon" aria-hidden="true">C</span>
+                    <p class="admin-kpi-label">Comptes utilisateurs</p>
+                    <span class="admin-kpi-icon" aria-hidden="true">U</span>
                 </div>
-                <strong class="admin-kpi-value">
-                    <%= Number(summary.clients_count || 0).toLocaleString("fr-FR") %>
-                </strong>
-                <p class="admin-kpi-caption">Comptes clients enregistrés</p>
+                <strong class="admin-kpi-value"><%= formatCount(summary.total_accounts) %></strong>
+                <p class="admin-kpi-caption">
+                    <%= formatCount(summary.new_accounts_30_days) %> nouvelle(s) inscription(s) sur 30 jours
+                </p>
             </article>
 
             <article class="admin-kpi">
                 <div class="admin-kpi-top">
-                    <p class="admin-kpi-label">Professionnels</p>
-                    <span class="admin-kpi-icon" aria-hidden="true">P</span>
+                    <p class="admin-kpi-label">Demandes ouvertes</p>
+                    <span class="admin-kpi-icon orange" aria-hidden="true">↗</span>
                 </div>
-                <strong class="admin-kpi-value">
-                    <%= Number(summary.professionals_count || 0).toLocaleString("fr-FR") %>
-                </strong>
-                <p class="admin-kpi-caption">Comptes professionnels enregistrés</p>
+                <strong class="admin-kpi-value"><%= formatCount(summary.open_requests_count) %></strong>
+                <p class="admin-kpi-caption"><%= formatCount(summary.requests_count) %> demandes au total</p>
             </article>
 
             <article class="admin-kpi">
                 <div class="admin-kpi-top">
-                    <p class="admin-kpi-label">Fournisseurs</p>
-                    <span class="admin-kpi-icon orange" aria-hidden="true">F</span>
+                    <p class="admin-kpi-label">Offres actives</p>
+                    <span class="admin-kpi-icon blue" aria-hidden="true">M</span>
                 </div>
-                <strong class="admin-kpi-value">
-                    <%= Number(summary.suppliers_count || 0).toLocaleString("fr-FR") %>
-                </strong>
-                <p class="admin-kpi-caption">Comptes fournisseurs enregistrés</p>
+                <strong class="admin-kpi-value"><%= formatCount(summary.active_offers_count) %></strong>
+                <p class="admin-kpi-caption">
+                    Sur <%= formatCount(summary.offers_count) %> offres ·
+                    <%= formatCount(summary.out_of_stock_offers_count) %> en rupture de stock
+                </p>
             </article>
 
             <article class="admin-kpi">
                 <div class="admin-kpi-top">
-                    <p class="admin-kpi-label">Vérifications en attente</p>
-                    <span class="admin-kpi-icon orange" aria-hidden="true">!</span>
+                    <p class="admin-kpi-label">Chantiers en cours</p>
+                    <span class="admin-kpi-icon purple" aria-hidden="true">B</span>
                 </div>
-                <strong class="admin-kpi-value">
-                    <%= Number(summary.pending_supplier_verifications || 0).toLocaleString("fr-FR") %>
-                </strong>
-                <p class="admin-kpi-caption">Demandes nécessitant une décision</p>
+                <strong class="admin-kpi-value"><%= formatCount(summary.in_progress_projects_count) %></strong>
+                <p class="admin-kpi-caption"><%= formatCount(summary.projects_count) %> projets au total</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="admin-section" aria-labelledby="admin-operations-title">
+        <div class="admin-section-heading">
+            <div>
+                <p class="admin-section-kicker">À suivre</p>
+                <h2 id="admin-operations-title">Comptes et opérations</h2>
+            </div>
+            <div class="admin-section-actions">
+                <a class="admin-text-link" href="/admin/accounts">
+                    Modérer les comptes · <%= formatCount(summary.suspended_accounts_count) %> suspendu(s) →
+                </a>
+                <a class="admin-text-link" href="/admin/account-deletion-requests">Examiner les demandes de suppression →</a>
+                <a class="admin-text-link" href="/admin/supplier-verifications">Ouvrir les vérifications →</a>
+            </div>
+        </div>
+
+        <div class="admin-overview-grid">
+            <article class="admin-panel">
+                <div class="admin-panel-heading">
+                    <div>
+                        <h3>Comptes & confiance</h3>
+                        <p>Comptes, profils et vérifications disponibles.</p>
+                    </div>
+                </div>
+                <dl class="admin-stat-list">
+                    <div class="admin-stat-row">
+                        <dt>Clients</dt><dd><%= formatCount(summary.clients_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Professionnels · comptes / profils</dt>
+                        <dd><%= formatCount(summary.professionals_count) %> / <%= formatCount(summary.professional_profiles_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row admin-stat-row-detail">
+                        <dt>Disponibles · profils non vérifiés</dt>
+                        <dd><%= formatCount(summary.available_professionals_count) %> · <%= formatCount(summary.unverified_professionals_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Fournisseurs · comptes / profils</dt>
+                        <dd><%= formatCount(summary.suppliers_count) %> / <%= formatCount(summary.supplier_profiles_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row admin-stat-row-detail">
+                        <dt>Profils vérifiés · non vérifiés</dt>
+                        <dd><%= formatCount(summary.verified_suppliers_count) %> · <%= formatCount(summary.unverified_suppliers_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row admin-stat-row-attention">
+                        <dt>Vérifications fournisseurs en attente</dt>
+                        <dd><%= formatCount(summary.pending_supplier_verifications) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>E-mails non confirmés</dt><dd><%= formatCount(summary.unverified_email_accounts) %></dd>
+                    </div>
+                    <div class="admin-stat-row admin-stat-row-attention">
+                        <dt>Comptes suspendus</dt><dd><%= formatCount(summary.suspended_accounts_count) %></dd>
+                    </div>
+                </dl>
+                <div class="admin-panel-links">
+                    <a class="admin-panel-link" href="/admin/accounts">Gérer les comptes →</a>
+                    <a class="admin-panel-link" href="/admin/supplier-verifications">Traiter les demandes en attente →</a>
+                </div>
+            </article>
+
+            <article class="admin-panel">
+                <div class="admin-panel-heading">
+                    <div>
+                        <h3>Demandes & Marché</h3>
+                        <p>Activité de mise en relation et catalogue de matériaux.</p>
+                    </div>
+                </div>
+                <dl class="admin-stat-list">
+                    <div class="admin-stat-row">
+                        <dt>Demandes de service ouvertes</dt><dd><%= formatCount(summary.open_requests_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Demandes au total</dt><dd><%= formatCount(summary.requests_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Matériaux au catalogue</dt><dd><%= formatCount(summary.materials_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Offres actives · en pause</dt>
+                        <dd><%= formatCount(summary.active_offers_count) %> · <%= formatCount(summary.paused_offers_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Offres signalées sans stock</dt><dd><%= formatCount(summary.out_of_stock_offers_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row admin-stat-row-detail">
+                        <dt>Offres masquées · fournisseur suspendu</dt><dd><%= formatCount(summary.suspended_supplier_offers_count) %></dd>
+                    </div>
+                </dl>
+                <div class="admin-panel-links">
+                    <a class="admin-panel-link" href="/requests/feed">Consulter les demandes →</a>
+                    <a class="admin-panel-link" href="/admin/marketplace">Modérer le Marché →</a>
+                    <a class="admin-panel-link" href="/market">Explorer le Marché →</a>
+                </div>
+            </article>
+
+            <article class="admin-panel">
+                <div class="admin-panel-heading">
+                    <div>
+                        <h3>Communauté & réputation</h3>
+                        <p>Publications, échanges et retours des utilisateurs.</p>
+                    </div>
+                </div>
+                <dl class="admin-stat-list">
+                    <div class="admin-stat-row">
+                        <dt>Annonces publiées · brouillons (hors démo)</dt>
+                        <dd><%= formatCount(summary.published_announcements_count) %> · <%= formatCount(summary.draft_announcements_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row admin-stat-row-detail">
+                        <dt>Contenus de démonstration</dt><dd><%= formatCount(summary.demo_announcements_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Commentaires · mentions J’aime</dt>
+                        <dd><%= formatCount(summary.announcement_comments_count) %> · <%= formatCount(summary.announcement_likes_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Avis professionnels</dt><dd><%= formatCount(summary.reviews_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Note moyenne</dt>
+                        <dd><%= formatRating(summary.average_review_rating) %> / 5</dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Favoris · publications de portfolio</dt>
+                        <dd><%= formatCount(summary.favorites_count) %> · <%= formatCount(summary.portfolio_posts_count) %></dd>
+                    </div>
+                </dl>
+                <div class="admin-panel-links">
+                    <a class="admin-panel-link" href="/">Voir le fil communautaire →</a>
+                    <a class="admin-panel-link" href="/professionals">Voir les professionnels →</a>
+                </div>
+            </article>
+
+            <article class="admin-panel">
+                <div class="admin-panel-heading">
+                    <div>
+                        <h3>Chantiers & suivi</h3>
+                        <p>État des projets, invitations et comptes rendus.</p>
+                    </div>
+                </div>
+                <dl class="admin-stat-list">
+                    <div class="admin-stat-row">
+                        <dt>En cours · en préparation</dt>
+                        <dd><%= formatCount(summary.in_progress_projects_count) %> · <%= formatCount(summary.planning_projects_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>En pause · terminés · annulés</dt>
+                        <dd>
+                            <%= formatCount(summary.paused_projects_count) %> ·
+                            <%= formatCount(summary.completed_projects_count) %> ·
+                            <%= formatCount(summary.cancelled_projects_count) %>
+                        </dd>
+                    </div>
+                    <div class="admin-stat-row">
+                        <dt>Rapports journaliers</dt><dd><%= formatCount(summary.daily_reports_count) %></dd>
+                    </div>
+                    <div class="admin-stat-row admin-stat-row-attention">
+                        <dt>Invitations en attente</dt><dd><%= formatCount(summary.pending_project_invitations_count) %></dd>
+                    </div>
+                </dl>
+                <a class="admin-panel-link" href="/chantiers">Accéder aux chantiers →</a>
             </article>
         </div>
     </section>
@@ -71,8 +247,8 @@
     <section class="admin-section" aria-labelledby="admin-tools-title">
         <div class="admin-section-heading">
             <div>
-                <h2 id="admin-tools-title">Gestion de la plateforme</h2>
-                <p>Accédez rapidement aux outils d'administration disponibles.</p>
+                <p class="admin-section-kicker">Accès rapide</p>
+                <h2 id="admin-tools-title">Outils d’administration</h2>
             </div>
         </div>
 
@@ -81,38 +257,40 @@
                 <span class="admin-tool-icon orange" aria-hidden="true">✓</span>
                 <span class="admin-tool-content">
                     <h3>Vérification des fournisseurs</h3>
-                    <p>
-                        Consultez les justificatifs, examinez les demandes
-                        et approuvez ou rejetez les dossiers.
-                    </p>
+                    <p>Examinez les justificatifs et approuvez ou rejetez les demandes.</p>
                     <span class="admin-tool-link">Gérer les vérifications →</span>
                 </span>
+                <% if (Number(summary.pending_supplier_verifications) > 0) { %>
+                    <span class="admin-tool-badge"><%= formatCount(summary.pending_supplier_verifications) %></span>
+                <% } %>
             </a>
 
             <a class="admin-tool" href="/admin/coverage">
                 <span class="admin-tool-icon" aria-hidden="true">⌖</span>
                 <span class="admin-tool-content">
                     <h3>Couverture géographique</h3>
-                    <p>
-                        Identifiez les zones où les demandes ouvertes
-                        dépassent le nombre de professionnels disponibles.
-                    </p>
+                    <p>Comparez les demandes ouvertes aux professionnels disponibles par métier et rayon de service.</p>
                     <span class="admin-tool-link">Analyser les zones →</span>
+                </span>
+            </a>
+
+            <a class="admin-tool" href="/admin/marketplace">
+                <span class="admin-tool-icon blue" aria-hidden="true">M</span>
+                <span class="admin-tool-content">
+                    <h3>Gestion du Marché</h3>
+                    <p>Recherchez les offres, examinez leur état et modérez les annonces de matériaux.</p>
+                    <span class="admin-tool-link">Gérer les offres →</span>
                 </span>
             </a>
         </div>
     </section>
 
-    <aside class="admin-status-panel">
-        <span class="admin-status-dot" aria-hidden="true"></span>
-        <div>
-            <h3>Prochaine étape : gestion centralisée</h3>
-            <p>
-                La gestion des comptes clients, des profils professionnels,
-                des fournisseurs et des offres du Marché pourra être ajoutée
-                à cet espace au fur et à mesure de la mise en place des routes
-                et des contrôles d'accès correspondants.
-            </p>
-        </div>
+    <aside class="admin-notice">
+        <span class="admin-notice-icon" aria-hidden="true">i</span>
+        <p>
+            Cette page centralise les indicateurs de l’application. Les actions d’administration disponibles ici
+            concernent les vérifications fournisseurs, la gestion des offres et l’analyse de couverture ; les autres liens ouvrent les
+            espaces fonctionnels correspondants.
+        </p>
     </aside>
 </div>

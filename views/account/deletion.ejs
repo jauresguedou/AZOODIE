@@ -1,0 +1,90 @@
+<%
+    const statusLabels = {
+        pending: "En attente d’examen",
+        in_review: "En cours d’examen",
+        completed: "Marquée comme traitée",
+        declined: "Demande refusée",
+        cancelled: "Demande retirée",
+    };
+    const activeRequest = deletionRequest &&
+        ["pending", "in_review"].includes(deletionRequest.status);
+%>
+
+<section class="account-deletion-page" aria-labelledby="account-deletion-title">
+    <header>
+        <p class="legal-eyebrow">Compte et confidentialité</p>
+        <h1 id="account-deletion-title">Demander la suppression de mon compte</h1>
+        <p>
+            Votre demande sera examinée par l’équipe AZÔÔDIÉ. La soumettre ne désactive
+            pas votre compte et ne supprime pas automatiquement vos données.
+        </p>
+    </header>
+
+    <% if (notice) { %>
+        <div class="account-deletion-notice <%= noticeType %>" role="status"><%= notice %></div>
+    <% } %>
+
+    <aside class="legal-draft-notice">
+        <strong>Avant de continuer</strong>
+        <p>
+            Les projets partagés, les demandes, les contenus publics, les offres fournisseurs,
+            les pièces justificatives et les médias nécessitent un traitement manuel.
+            L’équipe vérifiera les données associées avant toute suppression ou anonymisation.
+            Tant que votre demande n’est pas traitée, vous pouvez continuer à vous connecter.
+        </p>
+    </aside>
+
+    <% if (activeRequest) { %>
+        <section class="account-deletion-request-status" aria-live="polite">
+            <h2>Votre demande est enregistrée</h2>
+            <p><strong>Référence :</strong> #<%= deletionRequest.id %></p>
+            <p><strong>État :</strong> <%= statusLabels[deletionRequest.status] %></p>
+            <p>
+                Soumise le
+                <%= new Date(deletionRequest.requested_at).toLocaleString("fr-FR") %>.
+                Consultez cette page ultérieurement pour vérifier l’avancement.
+            </p>
+            <form
+                action="/profile/account-deletion/<%= deletionRequest.id %>/cancel"
+                method="POST"
+            >
+                <input type="hidden" name="_csrf" value="<%= accountDeletionCsrfToken %>">
+                <button class="account-deletion-button secondary" type="submit">
+                    Retirer ma demande
+                </button>
+            </form>
+        </section>
+    <% } else { %>
+        <form class="account-deletion-form" action="/profile/account-deletion" method="POST">
+            <input type="hidden" name="_csrf" value="<%= accountDeletionCsrfToken %>">
+
+            <label for="currentPassword">Mot de passe actuel</label>
+            <input
+                id="currentPassword"
+                name="currentPassword"
+                type="password"
+                autocomplete="current-password"
+                required
+            >
+
+            <label class="account-deletion-confirmation">
+                <input type="checkbox" name="confirmation" value="yes" required>
+                <span>
+                    Je confirme vouloir demander l’examen de suppression de mon compte et
+                    comprends que cette demande ne supprime pas immédiatement mon compte.
+                </span>
+            </label>
+
+            <button class="account-deletion-button" type="submit">
+                Envoyer ma demande
+            </button>
+        </form>
+    <% } %>
+
+    <p class="account-deletion-policy-link">
+        Consultez aussi la <a href="/privacy">page de confidentialité</a>.
+        <% if (supportEmail) { %>
+            Pour toute question, contactez <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+        <% } %>
+    </p>
+</section>

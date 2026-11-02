@@ -1,0 +1,215 @@
+<%
+    const formatCount = (value) => Number(value || 0).toLocaleString("fr-FR");
+    const formatPrice = (value) => Number(value || 0).toLocaleString("fr-FR", {
+        maximumFractionDigits: 2,
+    });
+    const formatDate = (value) => value
+        ? new Date(value).toLocaleDateString("fr-FR", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        })
+        : "—";
+    const statusLabels = {
+        active: "Active",
+        paused: "En pause",
+        expired: "Expirée",
+    };
+    const stockLabels = {
+        available: "Disponible",
+        limited: "Stock limité",
+        out_of_stock: "Rupture de stock",
+        unknown: "Stock inconnu",
+    };
+    const paginationQuery = new URLSearchParams({
+        search: filters.search,
+        status: filters.status,
+        stockStatus: filters.stockStatus,
+    });
+%>
+
+<div class="admin-page admin-marketplace-page">
+    <header class="admin-hero admin-marketplace-hero">
+        <div class="admin-hero-copy">
+            <p class="admin-eyebrow">AZÔÔDIÉ · Administration</p>
+            <h1>Gestion du Marché</h1>
+            <p class="admin-hero-description">
+                Recherchez les offres de matériaux, vérifiez leur disponibilité
+                et mettez en pause les annonces qui nécessitent une intervention.
+            </p>
+        </div>
+        <div class="admin-hero-actions">
+            <a class="admin-button admin-button-light" href="/market">Voir le Marché public</a>
+            <a class="admin-button admin-button-outline" href="/admin">Tableau de bord</a>
+        </div>
+    </header>
+
+    <% if (notice) { %>
+        <div class="admin-account-notice <%= noticeType === 'warning' ? 'warning' : '' %>" role="status">
+            <%= notice %>
+        </div>
+    <% } %>
+
+    <section class="admin-panel admin-account-filters" aria-label="Filtres des offres">
+        <form action="/admin/marketplace" method="GET" class="admin-marketplace-filter-form">
+            <label>
+                <span>Rechercher une offre, un fournisseur ou un e-mail</span>
+                <input
+                    type="search"
+                    name="search"
+                    maxlength="100"
+                    value="<%= filters.search %>"
+                    placeholder="Matériau, marque, fournisseur…"
+                >
+            </label>
+            <label>
+                <span>État de l’offre</span>
+                <select name="status">
+                    <option value="">Tous les états</option>
+                    <option value="active" <%= filters.status === "active" ? "selected" : "" %>>Active</option>
+                    <option value="paused" <%= filters.status === "paused" ? "selected" : "" %>>En pause</option>
+                    <option value="expired" <%= filters.status === "expired" ? "selected" : "" %>>Expirée</option>
+                </select>
+            </label>
+            <label>
+                <span>Disponibilité du stock</span>
+                <select name="stockStatus">
+                    <option value="">Tous les stocks</option>
+                    <option value="available" <%= filters.stockStatus === "available" ? "selected" : "" %>>Disponible</option>
+                    <option value="limited" <%= filters.stockStatus === "limited" ? "selected" : "" %>>Stock limité</option>
+                    <option value="out_of_stock" <%= filters.stockStatus === "out_of_stock" ? "selected" : "" %>>Rupture de stock</option>
+                    <option value="unknown" <%= filters.stockStatus === "unknown" ? "selected" : "" %>>Inconnu</option>
+                </select>
+            </label>
+            <div class="admin-account-filter-actions">
+                <button class="admin-button admin-button-primary" type="submit">Filtrer</button>
+                <a class="admin-button admin-button-neutral" href="/admin/marketplace">Effacer</a>
+            </div>
+        </form>
+        <p class="admin-account-results">
+            <strong><%= formatCount(total) %></strong> offre(s) · page <%= page %> / <%= pageCount %>
+            <span>Les offres actives de fournisseurs suspendus restent masquées du Marché public.</span>
+        </p>
+    </section>
+
+    <section class="admin-marketplace-list" aria-label="Offres fournisseurs">
+        <% if (!offers.length) { %>
+            <div class="admin-panel admin-account-empty">
+                <h2>Aucune offre trouvée</h2>
+                <p>Modifiez les filtres ou essayez un autre matériau ou fournisseur.</p>
+            </div>
+        <% } %>
+
+        <% offers.forEach((offer) => { %>
+            <article class="admin-panel admin-marketplace-card">
+                <div class="admin-marketplace-main">
+                    <div class="admin-marketplace-heading">
+                        <div>
+                            <p class="admin-marketplace-category"><%= offer.material_category %></p>
+                            <h2><%= offer.material_name %></h2>
+                            <p class="admin-marketplace-specification">
+                                <% if (offer.material_brand) { %><%= offer.material_brand %> · <% } %>
+                                <%= offer.material_specification || "Caractéristiques non précisées" %>
+                                · <%= offer.material_unit %>
+                            </p>
+                        </div>
+                        <div class="admin-marketplace-badges">
+                            <span class="admin-account-state <%= offer.offer_status %>">
+                                <%= statusLabels[offer.offer_status] || offer.offer_status %>
+                            </span>
+                            <span class="admin-stock-badge <%= offer.stock_status %>">
+                                <%= stockLabels[offer.stock_status] || offer.stock_status %>
+                            </span>
+                        </div>
+                    </div>
+
+                    <dl class="admin-marketplace-meta">
+                        <div><dt>Prix</dt><dd><%= formatPrice(offer.price_fcfa) %> FCFA / <%= offer.material_unit %></dd></div>
+                        <div>
+                            <dt>Fournisseur</dt>
+                            <dd>
+                                <%= offer.business_name %>
+                                <% if (offer.supplier_verified) { %><span class="admin-verified-mark">Vérifié</span><% } %>
+                            </dd>
+                        </div>
+                        <div><dt>Compte associé</dt><dd><%= offer.supplier_user_name %> · <%= offer.supplier_email %></dd></div>
+                        <div><dt>État du compte</dt><dd><%= offer.supplier_suspended ? "Suspendu · offre masquée" : "Actif" %></dd></div>
+                        <% if (offer.stock_quantity !== null) { %>
+                            <div><dt>Quantité déclarée</dt><dd><%= formatCount(offer.stock_quantity) %> <%= offer.material_unit %></dd></div>
+                        <% } %>
+                        <div><dt>Créée le</dt><dd><%= formatDate(offer.created_at) %></dd></div>
+                    </dl>
+
+                    <% if (offer.last_moderation_action) { %>
+                        <p class="admin-marketplace-audit">
+                            Dernière action :
+                            <strong><%= offer.last_moderation_action === "pause" ? "Mise en pause" : "Réactivation" %></strong>
+                            · <%= formatDate(offer.last_moderation_at) %>
+                            <% if (offer.moderator_name) { %> · par <%= offer.moderator_name %><% } %>
+                            <% if (offer.last_moderation_reason) { %><br><span>Motif : <%= offer.last_moderation_reason %></span><% } %>
+                        </p>
+                    <% } %>
+                </div>
+
+                <div class="admin-marketplace-action">
+                    <% if (offer.offer_status === "active") { %>
+                        <form
+                            action="/admin/marketplace/offers/<%= offer.offer_id %>/moderate"
+                            method="POST"
+                            class="admin-marketplace-moderation-form"
+                        >
+                            <input type="hidden" name="_csrf" value="<%= adminAccountModerationCsrfToken %>">
+                            <input type="hidden" name="action" value="pause">
+                            <label for="reason-<%= offer.offer_id %>">Motif obligatoire</label>
+                            <textarea
+                                id="reason-<%= offer.offer_id %>"
+                                name="reason"
+                                maxlength="1000"
+                                rows="2"
+                                required
+                                placeholder="Indiquez pourquoi l’offre doit être masquée"
+                            ></textarea>
+                            <button
+                                class="admin-button admin-button-danger"
+                                type="submit"
+                                onclick="return confirm('Mettre cette offre en pause ? Elle ne sera plus visible sur le Marché.');"
+                            >
+                                Mettre en pause
+                            </button>
+                        </form>
+                    <% } else if (offer.offer_status === "paused" && !offer.supplier_suspended) { %>
+                        <form action="/admin/marketplace/offers/<%= offer.offer_id %>/moderate" method="POST">
+                            <input type="hidden" name="_csrf" value="<%= adminAccountModerationCsrfToken %>">
+                            <input type="hidden" name="action" value="reactivate">
+                            <label class="admin-marketplace-optional-reason">
+                                Motif de réactivation (facultatif)
+                                <textarea name="reason" maxlength="1000" rows="2" placeholder="Note interne optionnelle"></textarea>
+                            </label>
+                            <button class="admin-button admin-button-primary" type="submit">
+                                Réactiver l’offre
+                            </button>
+                        </form>
+                    <% } else if (offer.offer_status === "paused") { %>
+                        <p>Réactivez d’abord le compte fournisseur pour republier cette offre.</p>
+                    <% } else { %>
+                        <p>Les offres expirées ne peuvent pas être réactivées par la modération.</p>
+                    <% } %>
+                </div>
+            </article>
+        <% }); %>
+    </section>
+
+    <% if (pageCount > 1) { %>
+        <nav class="admin-pagination" aria-label="Pagination des offres">
+            <% if (page > 1) { %>
+                <a class="admin-button admin-button-neutral" href="/admin/marketplace?<%= paginationQuery.toString() %>&page=<%= page - 1 %>">← Précédent</a>
+            <% } else { %>
+                <span></span>
+            <% } %>
+            <span>Page <%= page %> sur <%= pageCount %></span>
+            <% if (page < pageCount) { %>
+                <a class="admin-button admin-button-neutral" href="/admin/marketplace?<%= paginationQuery.toString() %>&page=<%= page + 1 %>">Suivant →</a>
+            <% } %>
+        </nav>
+    <% } %>
+</div>

@@ -3,7 +3,8 @@
     <h1>Couverture géographique</h1>
 
     <p style="color: var(--gray);">
-        Zones triées par déséquilibre demande/offre (pires en premier).
+        Zones et métiers triés par déséquilibre. Les professionnels comptés sont disponibles,
+        du métier demandé et dans leur rayon de service pour au moins une demande de la zone.
     </p>
 
     <% if (zones.length === 0) { %>
@@ -15,8 +16,9 @@
                 <thead>
                     <tr style="text-align: left; border-bottom: 2px solid var(--gray-light);">
                         <th style="padding: 10px;">Zone (lat, lng)</th>
+                        <th style="padding: 10px;">Métier</th>
                         <th style="padding: 10px;">Demandes ouvertes</th>
-                        <th style="padding: 10px;">Professionnels disponibles</th>
+                        <th style="padding: 10px;">Professionnels éligibles</th>
                         <th style="padding: 10px;">Ratio</th>
                     </tr>
                 </thead>
@@ -26,6 +28,10 @@
                         <tr style="border-bottom: 1px solid var(--gray-light);">
                             <td style="padding: 10px;">
                                 <%= zone.zone_lat %>, <%= zone.zone_lng %>
+                            </td>
+
+                            <td style="padding: 10px;">
+                                <%= zone.category %>
                             </td>
 
                             <td style="padding: 10px;">

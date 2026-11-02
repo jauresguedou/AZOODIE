@@ -8,6 +8,7 @@ const marketRoutes = require("./routes/market");
 const pool = require("./config/database");
 const { getUnreadCount } = require("./models/notification-model");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+const { enforceAccountStatus } = require("./middleware/accountStatus");
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
 const sessionSecret = process.env.SESSION_SECRET;
@@ -59,6 +60,8 @@ app.use((req,res,next) => {
     res.locals.session = req.session;
     next();
 });
+
+app.use(enforceAccountStatus);
 
 app.use(async (req, res, next) => {
    try { 

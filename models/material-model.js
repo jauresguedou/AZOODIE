@@ -8,7 +8,8 @@ const sortOptions = {
 
 async function getActiveOffers(filters = {}) {
     const conditions = [
-        "o.offer_status = 'active'"
+        "o.offer_status = 'active'",
+        "u.is_suspended IS NOT TRUE"
     ];
 
     const params = [];
@@ -60,10 +61,12 @@ async function getActiveOffers(filters = {}) {
             s.phone AS supplier_phone,
             s.department,
             s.commune,
-            s.verified
+            s.verified,
+            u.is_suspended AS supplier_suspended
         FROM supplier_offers o
         JOIN materials m ON m.id = o.material_id
         JOIN suppliers s ON s.id = o.supplier_id
+        JOIN users u ON u.id = s.user_id
         WHERE ${conditions.join(" AND ")}
         ORDER BY ${orderBy}, o.id ASC
 

@@ -44,13 +44,46 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash     VARCHAR(255)NOT NULL,
     role              VARCHAR(20) NOT NULL DEFAULT 'client',
     professional_id  INTEGER CONSTRAINT users_professional_id_fkey REFERENCES professionals(id) ON DELETE SET NULL,
-    created_at       TIMESTAMP DEFAULT NOW()
+    created_at       TIMESTAMP DEFAULT NOW(),
+    is_suspended     BOOLEAN NOT NULL DEFAULT FALSE,
+    suspended_at     TIMESTAMPTZ,
+    suspended_by     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    suspension_reason VARCHAR(1000)
 
 );
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'client';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS professional_id INTEGER;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT NOW();
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspension_reason VARCHAR(1000);
+
+CREATE TABLE IF NOT EXISTS admin_account_moderation_log (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    admin_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action VARCHAR(20) NOT NULL CHECK (action IN ('suspend', 'reactivate')),
+    reason VARCHAR(1000),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS account_deletion_requests (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'in_review', 'completed', 'declined', 'cancelled')),
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at TIMESTAMPTZ,
+    reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    admin_notes TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS account_deletion_requests_one_active_idx
+    ON account_deletion_requests(user_id)
+    WHERE user_id IS NOT NULL AND status IN ('pending', 'in_review');
 
 CREATE TABLE IF NOT EXISTS announcements (
     id SERIAL PRIMARY KEY,
@@ -350,6 +383,18 @@ CREATE INDEX IF NOT EXISTS idx_supplier_offers_material_status
 
 CREATE INDEX IF NOT EXISTS idx_supplier_offers_supplier
     ON supplier_offers(supplier_id);
+
+CREATE TABLE IF NOT EXISTS admin_marketplace_moderation_log (
+    id SERIAL PRIMARY KEY,
+    offer_id INTEGER NOT NULL REFERENCES supplier_offers(id) ON DELETE CASCADE,
+    admin_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action VARCHAR(20) NOT NULL CHECK (action IN ('pause', 'reactivate')),
+    reason VARCHAR(1000),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS admin_marketplace_moderation_offer_idx
+    ON admin_marketplace_moderation_log(offer_id, created_at DESC);
 
 COMMIT;
 

@@ -43,8 +43,22 @@ async function getUserById(id) {
     return result.rows[0];
 }
 
+async function getUserPasswordHash(id) {
+    const result = await pool.query(
+        "SELECT password_hash FROM users WHERE id = $1",
+        [id]
+    );
+    return result.rows[0]?.password_hash || null;
+}
+
 async function updateUserPhoto (id, photoUrl) {
     await pool.query("UPDATE users SET photo_url = $1 WHERE id = $2 ", [photoUrl, id]);
 }
 
-module.exports = { createUser, findUserByEmail, updateUserPhoto, getUserById };
+module.exports = {
+    createUser,
+    findUserByEmail,
+    updateUserPhoto,
+    getUserById,
+    getUserPasswordHash,
+};

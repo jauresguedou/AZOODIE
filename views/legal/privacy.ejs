@@ -1,0 +1,86 @@
+<article class="legal-page">
+    <header class="legal-page-header">
+        <p class="legal-eyebrow">Informations légales · AZÔÔDIÉ</p>
+        <h1>Confidentialité et données personnelles</h1>
+        <p>Cette page décrit les principales données traitées par AZÔÔDIÉ et les raisons de leur utilisation.</p>
+    </header>
+
+    <aside class="legal-draft-notice" role="status">
+        <strong>Document de prépublication</strong>
+        <p>
+            Cette information doit être complétée et validée avant la publication sur les boutiques :
+            les durées de conservation, les coordonnées officielles du responsable et la procédure de
+            suppression de compte restent à définir.
+        </p>
+    </aside>
+
+    <section>
+        <h2>Responsable du service</h2>
+        <p>
+            Le service AZÔÔDIÉ est exploité sous le nom AZOODIE au Bénin.
+            Les coordonnées officielles du responsable du traitement ne sont pas encore configurées.
+            <% if (supportEmail) { %>
+                Pour toute question relative à vos données, écrivez à
+                <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+            <% } else { %>
+                L’adresse de contact dédiée n’est pas encore publiée.
+            <% } %>
+        </p>
+    </section>
+
+    <section>
+        <h2>Données traitées</h2>
+        <p>Selon les fonctionnalités utilisées, AZÔÔDIÉ peut traiter :</p>
+        <ul>
+            <li>les informations de compte, comme le nom, l’adresse e-mail, le rôle et les identifiants de connexion (le mot de passe est stocké sous forme hachée) ;</li>
+            <li>les informations de profil professionnel ou fournisseur, les coordonnées et les informations de localisation saisies ;</li>
+            <li>les demandes de service, annonces, offres, favoris, avis, commentaires et informations de projets de construction ;</li>
+            <li>les photos, pièces justificatives et autres médias que vous choisissez de téléverser ;</li>
+            <li>les informations nécessaires au fonctionnement des sessions, à la sécurité et à la modération du service.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Utilisation et visibilité</h2>
+        <p>
+            Ces données servent à créer et gérer votre compte, mettre en relation les utilisateurs,
+            afficher les contenus que vous publiez, fournir les fonctionnalités demandées, assurer la
+            sécurité du service et traiter les demandes de vérification ou de modération.
+        </p>
+        <p>
+            Les profils, annonces, offres, avis et autres contenus publiés peuvent être visibles par
+            les visiteurs et les autres utilisateurs. N’incluez pas d’informations sensibles dans un
+            contenu public.
+        </p>
+    </section>
+
+    <section>
+        <h2>Prestataires</h2>
+        <p>
+            Le fonctionnement du service fait intervenir des prestataires techniques, notamment
+            Render pour l’hébergement, Cloudinary pour certains médias et Brevo pour les e-mails de
+            vérification. Les polices de caractères peuvent être chargées depuis Google Fonts.
+            Les paramètres de déploiement et les transferts associés doivent être vérifiés avant publication.
+        </p>
+    </section>
+
+    <section>
+        <h2>Conservation, sécurité et demandes</h2>
+        <p>
+            Les durées de conservation par type de donnée et la procédure permettant de demander
+            l’accès, la rectification ou la suppression des données ne sont pas encore documentées.
+            Vous pouvez soumettre une demande d’examen de suppression depuis
+            <a href="/profile/account-deletion">Compte et confidentialité</a> après connexion.
+            Cette demande est examinée par l’équipe et ne supprime pas automatiquement le compte.
+            Cette page ne doit pas être considérée comme la politique finale de confidentialité.
+        </p>
+        <p>
+            <% if (supportEmail) { %>
+                Vous pouvez contacter l’assistance à
+                <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+            <% } else { %>
+                Le canal de contact pour ces demandes reste à configurer avant la mise en ligne.
+            <% } %>
+        </p>
+    </section>
+</article>

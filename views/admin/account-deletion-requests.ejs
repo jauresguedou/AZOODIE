@@ -1,0 +1,138 @@
+<%
+    const statusLabels = {
+        pending: "En attente",
+        in_review: "En cours d’examen",
+        completed: "Marquée comme traitée",
+        declined: "Refusée",
+        cancelled: "Retirée",
+    };
+    const formatDate = (value) => value
+        ? new Date(value).toLocaleString("fr-FR")
+        : "—";
+%>
+
+<div class="admin-page account-deletion-admin-page">
+    <header class="admin-hero">
+        <div class="admin-hero-copy">
+            <p class="admin-eyebrow">AZÔÔDIÉ · Administration</p>
+            <h1>Demandes de suppression de compte</h1>
+            <p class="admin-hero-description">
+                Examinez les demandes et suivez leur traitement manuel. Cette interface
+                n’efface aucun compte ni aucune donnée.
+            </p>
+        </div>
+        <a class="admin-button admin-button-light" href="/admin">Retour au tableau de bord</a>
+    </header>
+
+    <% if (notice) { %>
+        <div class="admin-account-notice <%= noticeType === 'warning' ? 'warning' : '' %>" role="status">
+            <%= notice %>
+        </div>
+    <% } %>
+
+    <aside class="legal-draft-notice">
+        <strong>Traitement manuel requis</strong>
+        <p>
+            Avant de marquer une demande comme traitée, appliquez la procédure de conservation
+            et de suppression approuvée. La mise à jour de son état ne supprime pas de données.
+        </p>
+    </aside>
+
+    <nav class="account-deletion-filters" aria-label="Filtrer les demandes">
+        <a href="/admin/account-deletion-requests">Toutes</a>
+        <a href="/admin/account-deletion-requests?status=pending">En attente</a>
+        <a href="/admin/account-deletion-requests?status=in_review">En cours</a>
+        <a href="/admin/account-deletion-requests?status=completed">Traitées</a>
+        <a href="/admin/account-deletion-requests?status=declined">Refusées</a>
+        <a href="/admin/account-deletion-requests?status=cancelled">Retirées</a>
+    </nav>
+
+    <% if (!requests.length) { %>
+        <section class="admin-panel admin-account-empty">
+            <h2>Aucune demande</h2>
+            <p>Aucune demande ne correspond à ce filtre.</p>
+        </section>
+    <% } %>
+
+    <section class="account-deletion-request-list" aria-label="Demandes reçues">
+        <% requests.forEach((request) => { %>
+            <article class="admin-panel account-deletion-request-card">
+                <header>
+                    <div>
+                        <h2>Demande #<%= request.id %></h2>
+                        <p>
+                            <strong>Compte :</strong>
+                            <% if (request.user_id) { %>
+                                <%= request.requester_name %> · <%= request.requester_email %>
+                                · <%= request.requester_role %>
+                            <% } else { %>
+                                Compte supprimé ou dissocié
+                            <% } %>
+                        </p>
+                    </div>
+                    <span class="admin-account-state <%= request.status === 'pending' ? 'suspended' : 'active' %>">
+                        <%= statusLabels[request.status] || request.status %>
+                    </span>
+                </header>
+
+                <dl class="admin-account-meta">
+                    <div><dt>Soumise</dt><dd><%= formatDate(request.requested_at) %></dd></div>
+                    <div><dt>Dernière décision</dt><dd><%= formatDate(request.reviewed_at) %></dd></div>
+                    <% if (request.reviewer_name) { %>
+                        <div><dt>Examinée par</dt><dd><%= request.reviewer_name %></dd></div>
+                    <% } %>
+                </dl>
+
+                <% if (request.admin_notes) { %>
+                    <p class="admin-account-reason">
+                        <strong>Note de traitement :</strong> <%= request.admin_notes %>
+                    </p>
+                <% } %>
+
+                <% if (["pending", "in_review"].includes(request.status)) { %>
+                    <form
+                        action="/admin/account-deletion-requests/<%= request.id %>/review"
+                        method="POST"
+                        class="account-deletion-review-form"
+                    >
+                        <input type="hidden" name="_csrf" value="<%= adminAccountModerationCsrfToken %>">
+                        <label for="notes-<%= request.id %>">
+                            Note obligatoire pour clôturer, facultative pour commencer l’examen
+                        </label>
+                        <textarea
+                            id="notes-<%= request.id %>"
+                            name="notes"
+                            maxlength="2000"
+                            rows="3"
+                        ></textarea>
+                        <div class="account-deletion-review-actions">
+                            <% if (request.status === "pending") { %>
+                                <button class="admin-button admin-button-primary" name="status" value="in_review" type="submit">
+                                    Prendre en charge
+                                </button>
+                            <% } %>
+                            <button
+                                class="admin-button admin-button-primary"
+                                name="status"
+                                value="completed"
+                                type="submit"
+                                onclick="return confirm('Confirmer que le traitement manuel de cette demande est terminé ?');"
+                            >
+                                Marquer comme traitée
+                            </button>
+                            <button
+                                class="admin-button admin-button-danger"
+                                name="status"
+                                value="declined"
+                                type="submit"
+                                onclick="return confirm('Confirmer le refus de cette demande ?');"
+                            >
+                                Refuser
+                            </button>
+                        </div>
+                    </form>
+                <% } %>
+            </article>
+        <% }); %>
+    </section>
+</div>
